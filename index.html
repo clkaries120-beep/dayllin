@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Carta Interactiva para Dayllin</title>
+  <meta name="theme-color" content="#2b1d0e" />
+  <style>
+    :root{
+      --bg1:#0d0a07;
+      --bg2:#2b1d0e;
+      --paper:#fff8dc;
+      --ink:#2d1b0d;
+      --seal:#d72638;
+      --gold:#d4a373;
+      --gold-dark:#8b5e34;
+      --rose:#b08968;
+      --accent:#8b0000;
+    }
+    *{box-sizing:border-box;}
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      background: radial-gradient(120vw 120vh at 50% 40%, var(--bg2), var(--bg1));
+      color:#fffbe6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap{
+      min-height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 6vh 4vw;
+    }
+    .stage{
+      width: min(92vw, 420px);
+      position:relative;
+      text-align:center;
+    }
+    .glow{
+      position:absolute;
+      inset:-30%;
+      background: radial-gradient(circle, rgba(255,255,200,.18), transparent 60%);
+      filter: blur(2px);
+      animation: spin 14s linear infinite;
+      pointer-events:none;
+    }
+    @keyframes spin{
+      to{ transform: rotate(360deg); }
+    }
+    .envelope{
+      position:relative;
+      width:100%;
+      aspect-ratio: 16/10;
+      background: var(--gold);
+      border: 2px solid var(--gold-dark);
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 0 40px rgba(0,0,0,.15);
+      margin-inline:auto;
+      overflow:hidden;
+      transform-style: preserve-3d;
+      perspective: 1200px;
+    }
+    .flap{
+      position:absolute;
+      inset:0;
+      clip-path: polygon(0 0, 50% 65%, 100% 0);
+      background: var(--rose);
+      transform-origin: top center;
+      transition: transform 900ms cubic-bezier(.2,.8,.2,1);
+      box-shadow: inset 0 -10px 20px rgba(0,0,0,.25);
+      z-index: 3;
+    }
+    .seal{
+      position:absolute;
+      left:50%;
+      top:38%;
+      transform: translate(-50%,-50%);
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff6b6b, var(--seal) 60%);
+      box-shadow: 0 4px 10px rgba(0,0,0,.35), inset 0 2px 6px rgba(255,255,255,.25);
+      z-index:4;
+    }
+    .paper{
+      position:absolute;
+      left:6%;
+      top:8%;
+      width:88%;
+      height:84%;
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 14px 14px 70px;
+      box-shadow: 0 8px 20px rgba(0,0,0,.35);
+      overflow:auto;
+      transform: translateZ(1px);
+      opacity:0;
+      transition: opacity 900ms ease;
+      z-index:2;
+    }
+    .paper::-webkit-scrollbar{width:0;height:0}
+    h1{
+      font-size: clamp(18px, 5.6vw, 26px);
+      margin: 6px 0 10px;
+      color: var(--accent);
+    }
+    .name{
+      color:#c81d25;
+      font-weight:700;
+    }
+    p{
+      font-size: clamp(14px, 4.4vw, 17px);
+      line-height: 1.6;
+      margin: .6em 0;
+    }
+    .controls{
+      margin-top: 14px;
+      display:flex;
+      gap:10px;
+      justify-content:center;
+      flex-wrap:wrap;
+    }
+    button{
+      appearance:none;
+      border:none;
+      padding: 12px 16px;
+      border-radius: 999px;
+      background: #fffbe6;
+      color:#2b1d0e;
+      font-weight:700;
+      font-size: 15px;
+      box-shadow: 0 6px 16px rgba(0,0,0,.35);
+      letter-spacing:.2px;
+    }
+    button:active{ transform: translateY(1px) scale(.98); }
+    .ghost{
+      background: transparent;
+      color:#fffbe6;
+      border:1.5px solid #fffbe6;
+    }
+    .open .flap{ transform: rotateX(180deg); }
+    .open .paper{ opacity:1; }
+    .line{ opacity:.0; }
+    .caret{
+      display:inline-block;
+      width: .55ch;
+      border-right: 2px solid var(--ink);
+      transform: translateY(.15em);
+      animation: blink 1.1s steps(1) infinite;
+      margin-left:.1ch;
+    }
+    @keyframes blink{ 50%{ border-color: transparent; } }
+    @media (prefers-reduced-motion: reduce){
+      .glow, .flap, .paper, .caret{ animation:none; transition:none; }
+    }
+    .hint{
+      font-size: 12px;
+      opacity:.85;
+      margin-top:6px;
+    }
+    .footer{
+      margin-top:16px;
+      font-size:12px;
+      opacity:.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="stage" id="stage" aria-live="polite">
+      <div class="glow" aria-hidden="true"></div>
+
+      <div class="envelope" id="envelope" aria-label="Sobre antiguo interactivo">
+        <div class="flap" aria-hidden="true"></div>
+        <div class="seal" aria-hidden="true"></div>
+
+        <div class="paper" id="paper" role="dialog" aria-label="Carta">
+          <h1>Para ti, <span class="name">Dayllin</span> ❤️</h1>
+
+          <p class="line">A veces las palabras se quedan pequeñas frente a lo inmenso que siento por ti.</p>
+          <p class="line">Como una melodía secreta, mi corazón late en un idioma que solo tú comprendes.</p>
+          <p class="line">Cada latido susurra tu nombre: <b>Dayllin</b>, y todo alrededor se vuelve luz.</p>
+          <p class="line">Si pudiera abrir mi alma como este sobre, verías tu sonrisa guardada en cada rincón.</p>
+          <p class="line"><em>Hoy dejo aquí mi confesión más sincera:</em> te amo con la paz y la fuerza de mil estrellas.</p>
+          <p class="line" style="text-align:center;margin-top:10px;">— Tu Luka, que encontró su melodía en ti. 🎶</p>
+
+          <div class="footer">Toca otra vez el sobre para cerrarlo.</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="openBtn" aria-label="Abrir carta">✨ Toca para abrir</button>
+        <button id="musicBtn" class="ghost" aria-label="Reproducir música">🎵 Música</button>
+      </div>
+      <div class="hint">Consejo: si la música no suena, toca el botón “Música”.</div>
+    </div>
+  </div>
+
+  <audio id="bgm" preload="auto" loop>
+    <source src="https://cdn.pixabay.com/audio/2022/08/04/audio_5a4c2c7c3e.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script>
+    (function(){
+      const env = document.getElementById('envelope');
+      const paper = document.getElementById('paper');
+      const openBtn = document.getElementById('openBtn');
+      const musicBtn = document.getElementById('musicBtn');
+      const bgm = document.getElementById('bgm');
+      let opened = false;
+      let typing = false;
+
+      function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms);}catch(e){} }
+
+      async function typewriter(){
+        if(typing) return;
+        typing = true;
+        const lines = Array.from(paper.querySelectorAll('.line'));
+        for(const line of lines){
+          line.style.opacity = 1;
+          const full = line.textContent;
+          line.textContent = '';
+          const caret = document.createElement('span');
+          caret.className = 'caret';
+          line.appendChild(caret);
+          for(let i=0;i<full.length;i++){
+            await new Promise(r=>setTimeout(r, 20 + Math.random()*25));
+            caret.insertAdjacentText('beforebegin', full[i]);
+          }
+          caret.remove();
+          await new Promise(r=>setTimeout(r, 120));
+        }
+        typing = false;
+      }
+
+      function toggleEnvelope(){
+        opened = !opened;
+        env.classList.toggle('open', opened);
+        if(opened){
+          typewriter();
+          vibrate(15);
+        }else{
+          vibrate(10);
+        }
+      }
+
+      function unlockAudio(){
+        if(bgm.dataset.unlocked) return;
+        bgm.play().then(()=>{
+          bgm.dataset.unlocked = "1";
+          musicBtn.textContent = "⏸️ Pausar";
+        }).catch(()=>{});
+      }
+
+      openBtn.addEventListener('click', ()=>{
+        toggleEnvelope();
+        unlockAudio();
+      });
+
+      env.addEventListener('click', toggleEnvelope);
+
+      musicBtn.addEventListener('click', ()=>{
+        if(bgm.paused){
+          bgm.play().then(()=>{
+            musicBtn.textContent = "⏸️ Pausar";
+          });
+        }else{
+          bgm.pause();
+          musicBtn.textContent = "🎵 Música";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
